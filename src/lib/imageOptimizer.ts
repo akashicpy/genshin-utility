@@ -33,3 +33,4 @@ export async function optimizeImage(file: Blob, maxSize: number, quality = 0.82)
   }
   return blob
 }
+export const WEAPON_SIZE = 256

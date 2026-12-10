@@ -1,8 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { FamilyRow } from '../data/familiesApi'
 
+type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+
 interface FakeOptions {
   families?: FamilyRow[]
+  characters?: Row[]
+  weapons?: Row[]
   /** Family ids that characters/weapons "use": deleting them fails like the real foreign key would */
   inUse?: string[]
   isAdmin?: boolean
@@ -17,7 +21,11 @@ interface FakeOptions {
  * a storage bucket, auth and rpc. Everything lives in memory so tests can inspect it afterwards.
  */
 export function createFakeSupabase(options: FakeOptions = {}) {
-  const rows: FamilyRow[] = [...(options.families ?? [])]
+  const tables: Record<string, Row[]> = {
+    material_families: [...(options.families ?? [])],
+    characters: [...(options.characters ?? [])],
+    weapons: [...(options.weapons ?? [])],
+  }
   const files = new Map<string, { blob: Blob; options: Record<string, unknown> }>()
   const removed: string[] = []
   let uploads = 0
@@ -27,19 +35,20 @@ export function createFakeSupabase(options: FakeOptions = {}) {
   const ok = (data: unknown = null) => ({ data, error: null })
 
   const client = {
-    from(_table: string) {
+    from(table: string) {
+      const list = (tables[table] ??= [])
       return {
-        select: () => ({ order: async () => ok([...rows]) }),
-        insert: async (row: FamilyRow) => {
+        select: () => ({ order: async () => ok([...list]) }),
+        insert: async (row: Row) => {
           if (options.failInsert) return { data: null, error: options.failInsert }
-          if (rows.some((r) => r.id === row.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } }
-          rows.push(row)
+          if (list.some((r) => r.id === row.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } }
+          list.push({ ...row })
           return ok()
         },
-        update: (patch: Partial<FamilyRow>) => ({
+        update: (patch: Row) => ({
           eq: (_column: string, value: string) => ({
             select: async () => {
-              const target = rows.find((r) => r.id === value)
+              const target = list.find((r) => r.id === value)
               if (!target) return ok([])
               Object.assign(target, patch)
               return ok([target])
@@ -49,10 +58,12 @@ export function createFakeSupabase(options: FakeOptions = {}) {
         delete: () => ({
           eq: (_column: string, value: string) => ({
             select: async () => {
-              if (options.inUse?.includes(value)) return { data: null, error: { code: '23503', message: 'fk violation' } }
-              const index = rows.findIndex((r) => r.id === value)
+              if (table === 'material_families' && options.inUse?.includes(value)) {
+                return { data: null, error: { code: '23503', message: 'fk violation' } }
+              }
+              const index = list.findIndex((r) => r.id === value)
               if (index === -1) return ok([])
-              const [gone] = rows.splice(index, 1)
+              const [gone] = list.splice(index, 1)
               return ok([gone])
             },
           }),
@@ -97,7 +108,9 @@ export function createFakeSupabase(options: FakeOptions = {}) {
 
   return {
     client: client as unknown as SupabaseClient,
-    rows,
+    tables,
+    /** The material_families table (kept under this name for the older tests) */
+    rows: tables.material_families as FamilyRow[],
     files,
     removed,
     emitAuth: (next: unknown) => authCallback?.('SIGNED_IN', next),

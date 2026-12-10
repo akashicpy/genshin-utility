@@ -14,6 +14,8 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', redirect: { name: 'admin-materials' } },
       { path: 'materials', name: 'admin-materials', component: () => import('../views/admin/AdminMaterials.vue') },
+      { path: 'characters', name: 'admin-characters', component: () => import('../views/admin/AdminCharacters.vue') },
+      { path: 'weapons', name: 'admin-weapons', component: () => import('../views/admin/AdminWeapons.vue') },
     ],
   },
 ]

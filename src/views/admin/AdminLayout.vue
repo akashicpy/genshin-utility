@@ -18,8 +18,8 @@ async function onSignOut() {
       <h1>Admin</h1>
       <nav class="tabs">
         <RouterLink :to="{ name: 'admin-materials' }">Materials</RouterLink>
-        <span class="soon">Characters (next)</span>
-        <span class="soon">Weapons (next)</span>
+        <RouterLink :to="{ name: 'admin-characters' }">Characters</RouterLink>
+        <RouterLink :to="{ name: 'admin-weapons' }">Weapons</RouterLink>
       </nav>
       <BaseButton size="sm" @click="onSignOut">Sign out</BaseButton>
     </div>
@@ -55,10 +55,5 @@ async function onSignOut() {
 
 .tabs a.router-link-active {
   color: var(--accent);
-}
-
-.soon {
-  color: var(--text-muted);
-  opacity: 0.5;
 }
 </style>
