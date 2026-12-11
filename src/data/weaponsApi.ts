@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { WEAPON_SLOT_COLUMN, WEAPON_SLOT_FIELDS } from '../domain/gameData'
 import type { SlotFamilyMap, WeaponType } from '../domain/gameData'
-import { deleteEntity, listEntities, saveEntity } from './entityApi'
+import { deleteEntity, listEntitiesPage, saveEntity } from './entityApi'
 import type { EntityRow } from './entityApi'
+import type { PageResult } from './paging'
 
 export interface WeaponRecord {
   id: string
@@ -41,8 +42,13 @@ export function weaponFromRow(row: EntityRow): WeaponRecord {
   }
 }
 
-export async function listWeapons(client: SupabaseClient): Promise<WeaponRecord[]> {
-  return (await listEntities(client, 'weapons')).map(weaponFromRow)
+/** One page of weapons of one type (a type must be chosen; there is no "all"). */
+export async function listWeapons(
+  client: SupabaseClient,
+  { weaponType, search, page }: { weaponType: WeaponType; search?: string; page?: number },
+): Promise<PageResult<WeaponRecord>> {
+  const result = await listEntitiesPage(client, 'weapons', { filterColumn: 'weapon_type', filterValue: weaponType, search, page })
+  return { rows: result.rows.map(weaponFromRow), hasMore: result.hasMore }
 }
 
 export async function saveWeapon(

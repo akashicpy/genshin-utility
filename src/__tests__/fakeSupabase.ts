@@ -16,6 +16,83 @@ interface FakeOptions {
   failUploadAt?: number
 }
 
+/** A record of one database read, so tests can check what was (not) requested */
+export interface RecordedQuery {
+  table: string
+  eq: Record<string, unknown>
+  in: Record<string, unknown[]>
+  ilike: Record<string, string>
+  range: [number, number] | null
+  limit: number | null
+}
+
+/** Awaitable query builder: collect filters, then compute the answer when awaited. */
+class FakeQuery {
+  private eqs: Record<string, unknown> = {}
+  private ins: Record<string, unknown[]> = {}
+  private likes: Record<string, string> = {}
+  private orders: string[] = []
+  private span: [number, number] | null = null
+  private max: number | null = null
+
+  constructor(
+    private table: string,
+    private list: Row[],
+    private log: RecordedQuery[],
+  ) { }
+
+  eq(column: string, value: unknown) {
+    this.eqs[column] = value
+    return this
+  }
+  in(column: string, values: unknown[]) {
+    this.ins[column] = values
+    return this
+  }
+  ilike(column: string, pattern: string) {
+    this.likes[column] = pattern
+    return this
+  }
+  order(column: string) {
+    this.orders.push(column)
+    return this
+  }
+  range(from: number, to: number) {
+    this.span = [from, to]
+    return this
+  }
+  limit(count: number) {
+    this.max = count
+    return this
+  }
+
+  then(resolve: (value: { data: Row[]; error: null }) => unknown, reject?: (reason: unknown) => unknown) {
+    try {
+      this.log.push({ table: this.table, eq: this.eqs, in: this.ins, ilike: this.likes, range: this.span, limit: this.max })
+      let rows = this.list.filter((row) => Object.entries(this.eqs).every(([c, v]) => row[c] === v))
+      rows = rows.filter((row) => Object.entries(this.ins).every(([c, vs]) => vs.includes(row[c])))
+      rows = rows.filter((row) =>
+        Object.entries(this.likes).every(([c, pattern]) => {
+          const needle = pattern.replace(/^%|%$/g, '').replace(/\\([\\%_])/g, '$1').toLowerCase()
+          return String(row[c]).toLowerCase().includes(needle)
+        }),
+      )
+      rows = [...rows].sort((a, b) => {
+        for (const column of this.orders) {
+          const result = String(a[column]).localeCompare(String(b[column]))
+          if (result !== 0) return result
+        }
+        return 0
+      })
+      if (this.span) rows = rows.slice(this.span[0], this.span[1] + 1)
+      if (this.max !== null) rows = rows.slice(0, this.max)
+      return Promise.resolve({ data: rows, error: null }).then(resolve, reject)
+    } catch (error) {
+      return Promise.reject(error).then(resolve, reject)
+    }
+  }
+}
+
 /**
  * Just enough of the Supabase client for our admin code: tables with select/insert/update/delete,
  * a storage bucket, auth and rpc. Everything lives in memory so tests can inspect it afterwards.
@@ -28,6 +105,7 @@ export function createFakeSupabase(options: FakeOptions = {}) {
   }
   const files = new Map<string, { blob: Blob; options: Record<string, unknown> }>()
   const removed: string[] = []
+  const queries: RecordedQuery[] = []
   let uploads = 0
   let session: { user: { id: string } } | null = options.signedIn ? { user: { id: 'me' } } : null
   let authCallback: ((event: string, session: unknown) => void) | null = null
@@ -38,7 +116,7 @@ export function createFakeSupabase(options: FakeOptions = {}) {
     from(table: string) {
       const list = (tables[table] ??= [])
       return {
-        select: () => ({ order: async () => ok([...list]) }),
+        select: (_columns?: string) => new FakeQuery(table, list, queries),
         insert: async (row: Row) => {
           if (options.failInsert) return { data: null, error: options.failInsert }
           if (list.some((r) => r.id === row.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } }
@@ -113,6 +191,8 @@ export function createFakeSupabase(options: FakeOptions = {}) {
     rows: tables.material_families as FamilyRow[],
     files,
     removed,
+    /** Every list/search request made so far */
+    queries,
     emitAuth: (next: unknown) => authCallback?.('SIGNED_IN', next),
   }
 }

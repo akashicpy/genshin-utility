@@ -47,9 +47,22 @@ describe('characters API', () => {
     expect(fake.files.size).toBe(1)
   })
 
-  it('lists saved characters as records', async () => {
-    const fake = createFakeSupabase({ characters: [characterToRow(mock())] })
-    expect(await listCharacters(fake.client)).toEqual([mock()])
+  it('lists one element at a time, as records, with paging and search', async () => {
+    const pyro = (i: number) =>
+      characterToRow(mock({ id: `pyro-${String(i).padStart(3, '0')}`, name: `Pyro ${String(i).padStart(3, '0')}`, element: 'pyro' }))
+    const fake = createFakeSupabase({
+      characters: [characterToRow(mock()), ...Array.from({ length: 60 }, (_, i) => pyro(i))],
+    })
+    const cryo = await listCharacters(fake.client, { element: 'cryo' })
+    expect(cryo).toEqual({ rows: [mock()], hasMore: false })
+
+    const firstPyro = await listCharacters(fake.client, { element: 'pyro' })
+    expect(firstPyro.rows).toHaveLength(50)
+    expect(firstPyro.hasMore).toBe(true)
+    expect(fake.queries[1]).toMatchObject({ eq: { element: 'pyro' }, range: [0, 50] })
+
+    const found = await listCharacters(fake.client, { element: 'pyro', search: 'pyro 007' })
+    expect(found.rows.map((r) => r.id)).toEqual(['pyro-007'])
   })
 
   it('on edit, replaces the portrait and deletes the old file', async () => {

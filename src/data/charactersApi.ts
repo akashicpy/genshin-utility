@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CHARACTER_SLOT_COLUMN, CHARACTER_SLOT_FIELDS } from '../domain/gameData'
 import type { Element, SlotFamilyMap } from '../domain/gameData'
-import { deleteEntity, listEntities, saveEntity } from './entityApi'
+import { deleteEntity, listEntitiesPage, saveEntity } from './entityApi'
 import type { EntityRow } from './entityApi'
+import type { PageResult } from './paging'
 
 /** A character as the admin pages work with it (camelCase, families grouped by slot). */
 export interface CharacterRecord {
@@ -45,8 +46,13 @@ export function characterFromRow(row: EntityRow): CharacterRecord {
   }
 }
 
-export async function listCharacters(client: SupabaseClient): Promise<CharacterRecord[]> {
-  return (await listEntities(client, 'characters')).map(characterFromRow)
+/** One page of characters of one element (an element must be chosen; there is no "all"). */
+export async function listCharacters(
+  client: SupabaseClient,
+  { element, search, page }: { element: Element; search?: string; page?: number },
+): Promise<PageResult<CharacterRecord>> {
+  const result = await listEntitiesPage(client, 'characters', { filterColumn: 'element', filterValue: element, search, page })
+  return { rows: result.rows.map(characterFromRow), hasMore: result.hasMore }
 }
 
 export async function saveCharacter(

@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { escapeLike, pageRange, toPage } from './paging'
+import type { PageResult } from './paging'
 import { removeImages, uploadImage } from './storage'
 
 /** Characters and weapons share the same save/delete flow: one image plus a row of columns. */
@@ -18,10 +20,19 @@ function friendly(error: { code?: string; message: string }, table: EntityTable)
   return new Error(error.message)
 }
 
-export async function listEntities(client: SupabaseClient, table: EntityTable): Promise<EntityRow[]> {
-  const { data, error } = await client.from(table).select('*').order('name')
+/** One page of characters or weapons for a chosen filter (element / weapon type), optionally searched by name. */
+export async function listEntitiesPage(
+  client: SupabaseClient,
+  table: EntityTable,
+  { filterColumn, filterValue, search = '', page = 0 }: { filterColumn: string; filterValue: string; search?: string; page?: number },
+): Promise<PageResult<EntityRow>> {
+  let query = client.from(table).select('*').eq(filterColumn, filterValue)
+  const term = search.trim()
+  if (term) query = query.ilike('name', `%${escapeLike(term)}%`)
+  const { from, to } = pageRange(page)
+  const { data, error } = await query.order('name').order('id').range(from, to)
   if (error) throw friendly(error, table)
-  return (data ?? []) as EntityRow[]
+  return toPage((data ?? []) as EntityRow[])
 }
 
 export interface SaveEntityInput {

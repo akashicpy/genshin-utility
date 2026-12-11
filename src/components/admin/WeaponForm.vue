@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import type { FamilyRow } from '../../data/familiesApi'
 import { saveWeapon } from '../../data/weaponsApi'
 import type { WeaponRecord } from '../../data/weaponsApi'
 import { SLOT_CATEGORY } from '../../domain/categories'
@@ -13,12 +12,11 @@ import { getSupabase } from '../../lib/supabase'
 import BaseButton from '../ui/BaseButton.vue'
 import BaseSelect from '../ui/BaseSelect.vue'
 import BaseTextInput from '../ui/BaseTextInput.vue'
-import FamilySelect from './FamilySelect.vue'
+import FamilyPicker from './FamilyPicker.vue'
 import ImageField from './ImageField.vue'
 
 const props = defineProps<{
   weapon?: WeaponRecord | null
-  families: FamilyRow[]
   existingIds: string[]
 }>()
 
@@ -109,9 +107,8 @@ defineExpose({ setFamily })
     <h3>Materials</h3>
     <p class="hint">Not set slots show players a generic placeholder until you fill them in.</p>
     <div class="slots">
-      <FamilySelect v-for="field in WEAPON_SLOT_FIELDS" :key="field.slot" v-model="familyIds[field.slot]"
-        :label="field.label" :category="SLOT_CATEGORY[field.slot]" :families="families"
-        @new="emit('new-family', field.slot)" />
+      <FamilyPicker v-for="field in WEAPON_SLOT_FIELDS" :key="field.slot" v-model="familyIds[field.slot]"
+        :label="field.label" :category="SLOT_CATEGORY[field.slot]" @new="emit('new-family', field.slot)" />
     </div>
 
     <ul v-if="problems.length" class="problems">

@@ -1,101 +1,47 @@
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase, fakeBlob } from '../__tests__/fakeSupabase'
-import { characterFromRow, characterToRow, deleteCharacter, listCharacters, saveCharacter } from './charactersApi'
-import type { CharacterRecord } from './charactersApi'
+import { deleteWeapon, listWeapons, saveWeapon, weaponFromRow, weaponToRow } from './weaponsApi'
+import type { WeaponRecord } from './weaponsApi'
 
-const mock = (overrides: Partial<CharacterRecord> = {}): CharacterRecord => ({
-  id: 'mock-character',
-  name: 'Mock Character',
-  element: 'cryo',
-  rarity: 5,
+const mock = (overrides: Partial<WeaponRecord> = {}): WeaponRecord => ({
+  id: 'mock-sword',
+  name: 'Mock Sword',
+  rarity: 4,
+  weaponType: 'sword',
   imagePath: null,
-  releaseVersion: '5.4',
-  families: { gem: 'mock-gem', boss: 'mock-boss' },
+  families: { weaponDomain: 'mock-domain', weaponCommon: 'mock-common' },
   ...overrides,
 })
 
-describe('character mapping', () => {
-  it('maps to database columns, using null for unset slots', () => {
-    const row = characterToRow(mock({ releaseVersion: '  ' }))
-    expect(row).toMatchObject({
-      id: 'mock-character',
-      element: 'cryo',
-      rarity: 5,
-      image_path: null,
-      release_version: null,
-      gem_family_id: 'mock-gem',
-      boss_family_id: 'mock-boss',
-      specialty_family_id: null,
-      common_family_id: null,
-      book_family_id: null,
-      weekly_family_id: null,
+describe('weapons API', () => {
+  it('maps slots to the right columns', () => {
+    expect(weaponToRow(mock())).toMatchObject({
+      weapon_type: 'sword',
+      rarity: 4,
+      domain_family_id: 'mock-domain',
+      elite_family_id: null,
+      common_family_id: 'mock-common',
     })
   })
 
-  it('round-trips, dropping unset slots', () => {
-    const character = mock()
-    expect(characterFromRow(characterToRow(character))).toEqual(character)
+  it('round-trips, including 3-star weapons', () => {
+    expect(weaponFromRow(weaponToRow(mock()))).toEqual(mock())
+    expect(weaponFromRow(weaponToRow(mock({ rarity: 3 }))).rarity).toBe(3)
   })
-})
 
-describe('characters API', () => {
-  it('creates a character with its portrait under characters/', async () => {
+  it('creates, lists and deletes a weapon with its image under weapons/', async () => {
     const fake = createFakeSupabase()
-    const saved = await saveCharacter(fake.client, { mode: 'create', character: mock(), newImage: fakeBlob() })
-    expect(saved.imagePath).toMatch(/^characters\/mock-character-[0-9a-f]{8}\.webp$/)
-    expect(fake.tables.characters).toHaveLength(1)
-    expect(fake.files.size).toBe(1)
-  })
-
-  it('lists saved characters as records', async () => {
-    const fake = createFakeSupabase({ characters: [characterToRow(mock())] })
-    expect(await listCharacters(fake.client)).toEqual([mock()])
-  })
-
-  it('on edit, replaces the portrait and deletes the old file', async () => {
-    const existing = mock({ imagePath: 'characters/old.webp' })
-    const fake = createFakeSupabase({ characters: [characterToRow(existing)] })
-    const saved = await saveCharacter(fake.client, {
-      mode: 'edit',
-      character: { ...existing, name: 'Renamed' },
-      newImage: fakeBlob(),
-    })
-    expect(saved.imagePath).not.toBe('characters/old.webp')
-    expect(fake.removed).toEqual(['characters/old.webp'])
-    expect(fake.tables.characters?.[0]?.name).toBe('Renamed')
-  })
-
-  it('on edit without a new image, keeps the existing one and removes nothing', async () => {
-    const existing = mock({ imagePath: 'characters/keep.webp' })
-    const fake = createFakeSupabase({ characters: [characterToRow(existing)] })
-    const saved = await saveCharacter(fake.client, { mode: 'edit', character: existing, newImage: null })
-    expect(saved.imagePath).toBe('characters/keep.webp')
-    expect(fake.removed).toEqual([])
-  })
-
-  it('a duplicate id gives a plain message and removes the uploaded portrait', async () => {
-    const fake = createFakeSupabase({ characters: [characterToRow(mock())] })
-    await expect(saveCharacter(fake.client, { mode: 'create', character: mock(), newImage: fakeBlob() })).rejects.toThrow(
-      'A character with this id already exists',
-    )
+    const saved = await saveWeapon(fake.client, { mode: 'create', weapon: mock(), newImage: fakeBlob() })
+    expect(saved.imagePath).toMatch(/^weapons\/mock-sword-[0-9a-f]{8}\.webp$/)
+    expect((await listWeapons(fake.client, { weaponType: 'sword' })).rows).toHaveLength(1)
+    expect((await listWeapons(fake.client, { weaponType: 'bow' })).rows).toHaveLength(0)
+    await deleteWeapon(fake.client, saved)
+    expect(fake.tables.weapons).toHaveLength(0)
     expect(fake.files.size).toBe(0)
   })
 
-  it('a missing material (foreign key) gets a helpful message', async () => {
-    const fake = createFakeSupabase({ failInsert: { code: '23503', message: 'fk' } })
-    await expect(saveCharacter(fake.client, { mode: 'create', character: mock() })).rejects.toThrow('no longer exists')
-  })
-
-  it('fails loudly when an edit changes nothing', async () => {
-    const fake = createFakeSupabase()
-    await expect(saveCharacter(fake.client, { mode: 'edit', character: mock() })).rejects.toThrow('Nothing was updated')
-  })
-
-  it('deletes a character and its portrait', async () => {
-    const existing = mock({ imagePath: 'characters/x.webp' })
-    const fake = createFakeSupabase({ characters: [characterToRow(existing)] })
-    await deleteCharacter(fake.client, existing)
-    expect(fake.tables.characters).toHaveLength(0)
-    expect(fake.removed).toEqual(['characters/x.webp'])
+  it('names the weapon in duplicate-id errors', async () => {
+    const fake = createFakeSupabase({ weapons: [weaponToRow(mock())] })
+    await expect(saveWeapon(fake.client, { mode: 'create', weapon: mock() })).rejects.toThrow('A weapon with this id already exists')
   })
 })

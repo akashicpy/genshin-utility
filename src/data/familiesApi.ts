@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { FamilyCategory } from '../domain/categories'
+import { escapeLike, pageRange, toPage } from './paging'
+import type { PageResult } from './paging'
 import { removeImages, uploadImage } from './storage'
 
 const TABLE = 'material_families'
@@ -30,8 +32,33 @@ function friendly(error: DbError): Error {
   return new Error(error.message)
 }
 
-export async function listFamilies(client: SupabaseClient): Promise<FamilyRow[]> {
-  const { data, error } = await client.from(TABLE).select('id, name, category, tiers').order('name')
+const COLUMNS = 'id, name, category, tiers'
+
+/** One page of a single category, optionally narrowed by a name search. Never loads "everything". */
+export async function listFamiliesPage(
+  client: SupabaseClient,
+  { category, search = '', page = 0 }: { category: FamilyCategory; search?: string; page?: number },
+): Promise<PageResult<FamilyRow>> {
+  let query = client.from(TABLE).select(COLUMNS).eq('category', category)
+  const term = search.trim()
+  if (term) query = query.ilike('name', `%${escapeLike(term)}%`)
+  const { from, to } = pageRange(page)
+  const { data, error } = await query.order('name').order('id').range(from, to)
+  if (error) throw friendly(error)
+  return toPage((data ?? []) as FamilyRow[])
+}
+
+/** Every family of one category: for the material selects in the character/weapon forms (a few dozen rows at most). */
+export async function listFamiliesByCategory(client: SupabaseClient, category: FamilyCategory): Promise<FamilyRow[]> {
+  const { data, error } = await client.from(TABLE).select(COLUMNS).eq('category', category).order('name').limit(1000)
+  if (error) throw friendly(error)
+  return (data ?? []) as FamilyRow[]
+}
+
+/** Only the families a page actually needs (e.g. the ones used by the characters a player picked). */
+export async function listFamiliesByIds(client: SupabaseClient, ids: string[]): Promise<FamilyRow[]> {
+  if (ids.length === 0) return []
+  const { data, error } = await client.from(TABLE).select(COLUMNS).in('id', ids)
   if (error) throw friendly(error)
   return (data ?? []) as FamilyRow[]
 }
@@ -57,14 +84,13 @@ export async function saveFamily(client: SupabaseClient, { mode, family, newIcon
     for (let i = 0; i < family.tiers.length; i++) {
       const tier = family.tiers[i]
       const blob = newIcons[i]
-      if (!tier) throw new Error(`Missing tier at index ${i}`)
       if (blob) {
         const path = await uploadImage(client, 'materials', `${family.id}-t${i}`, blob)
         uploaded.push(path)
-        if (tier.icon) replaced.push(tier.icon)
-        tiers.push({ name: tier.name, icon: path })
+        if (tier?.icon) replaced.push(tier.icon)
+        tiers.push({ name: tier?.name ?? "", icon: path })
       } else {
-        tiers.push(tier.icon ? { name: tier.name, icon: tier.icon } : { name: tier.name })
+        tiers.push(tier?.icon ? { name: tier.name, icon: tier.icon } : { name: tier?.name ?? "" })
       }
     }
     saved = { id: family.id, name: family.name, category: family.category, tiers }
