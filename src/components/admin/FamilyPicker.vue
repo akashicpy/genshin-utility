@@ -9,10 +9,12 @@ import { categoryLabel } from '../../domain/categories'
 import type { FamilyCategory } from '../../domain/categories'
 import { getSupabase } from '../../lib/supabase'
 import BaseButton from '../ui/BaseButton.vue'
-import BaseTextInput from '../ui/BaseTextInput.vue'
+import ImageSelect from '../ui/ImageSelect.vue'
+import type { ImageOption } from '../ui/ImageSelect.vue'
 
-// Pick one material family for a slot. NOTHING is loaded until the panel is opened, and then only
-// 50 families of this slot's category at a time (search to narrow, "Load more" for the rest).
+// A select input for ONE material slot. Its dropdown rows show each family's tier icons next to its name.
+// NOTHING is loaded until the dropdown is opened, and then only 50 families of this slot's category at a time
+// (type in the dropdown's search box to narrow, "Load more" for the rest).
 const model = defineModel<string>({ default: '' })
 
 const props = defineProps<{
@@ -38,169 +40,43 @@ const { items, loading, loadingMore, error, hasMore, loadMore } = usePagedList<F
   },
 })
 
-// Show the chosen family's name and icons; fetch just that one if we don't know it yet
-watch(model, (id) => void cache.ensure([id]), { immediate: true })
-const selected = computed(() => cache.get(model.value))
-const selectedName = computed(() => {
-  if (!model.value) return 'Not set'
-  return selected.value?.name ?? (cache.hasFailed(model.value) ? model.value : 'Loading…')
+// Every tier's icon, so similar materials can be told apart by sight
+const asOption = (family: FamilyRow): ImageOption => ({
+  id: family.id,
+  label: family.name,
+  images: family.tiers.map((tier) => ({ src: imageUrl(tier.icon), alt: tier.name })),
 })
+const options = computed(() => items.value.map(asOption))
 
-function choose(family: FamilyRow) {
-  model.value = family.id
-  open.value = false
-}
-
-function clear() {
-  model.value = ''
-  open.value = false
-}
+// Show the chosen family in the closed field; fetch just that one if we don't know it yet
+watch(model, (id) => void cache.ensure([id]), { immediate: true })
+const current = computed<ImageOption | null>(() => {
+  if (!model.value) return null
+  const family = cache.get(model.value)
+  if (family) return asOption(family)
+  return { id: model.value, label: cache.hasFailed(model.value) ? model.value : 'Loading…', images: [] }
+})
 </script>
 
 <template>
-  <div class="picker">
-    <span class="label">{{ label }}</span>
-
-    <div class="current">
-      <span class="icons">
-        <template v-for="(tier, index) in selected?.tiers ?? []" :key="index">
-          <img v-if="tier.icon" :src="imageUrl(tier.icon)" :alt="tier.name" :title="tier.name" width="28" height="28"
-            loading="lazy" />
-        </template>
-      </span>
-      <span class="value" :class="{ unset: !model }">{{ selectedName }}</span>
-      <span class="buttons">
-        <BaseButton size="sm" :aria-expanded="open" @click="open = !open">{{ open ? 'Close' : 'Choose' }}</BaseButton>
-        <BaseButton v-if="model" size="sm" variant="ghost" @click="clear">Clear</BaseButton>
-        <BaseButton size="sm" variant="ghost" @click="emit('new')">+ New family</BaseButton>
-      </span>
-    </div>
-
-    <!-- Enter inside the search box must not submit the surrounding form -->
-    <div v-if="open" class="panel" @keydown.enter.prevent @keydown.esc="open = false">
-      <BaseTextInput v-model="search" :label="`Search ${categoryLabel(category).toLowerCase()} families`"
-        placeholder="Type to search" />
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <p v-if="loading" class="hint">Loading…</p>
-      <p v-else-if="items.length === 0 && !error" class="hint">
-        {{ search.trim() ? 'Nothing matches that search.' : `No ${categoryLabel(category).toLowerCase()} families yet.`
-        }}
-      </p>
-      <ul v-else class="options" role="listbox" :aria-label="label">
-        <li v-for="family in items" :key="family.id">
-          <button type="button" role="option" class="option" :aria-selected="family.id === model"
-            @click="choose(family)">
-            <span class="icons">
-              <template v-for="(tier, index) in family.tiers" :key="index">
-                <img v-if="tier.icon" :src="imageUrl(tier.icon)" alt="" width="24" height="24" loading="lazy" />
-              </template>
-            </span>
-            <span>{{ family.name }}</span>
-          </button>
-        </li>
-      </ul>
-      <BaseButton v-if="hasMore" size="sm" :disabled="loadingMore" @click="loadMore">
-        {{ loadingMore ? 'Loading…' : 'Load more' }}
-      </BaseButton>
-    </div>
+  <div class="family-picker">
+    <ImageSelect v-model:open="open" v-model:search="search" class="select" :label="label" placeholder="Not set"
+      :options="options" :current="current" :selected-ids="model ? [model] : []" searchable clearable :loading="loading"
+      :loading-more="loadingMore" :has-more="hasMore" :error="error"
+      :empty-text="search.trim() ? 'Nothing matches that search.' : `No ${categoryLabel(category).toLowerCase()} families yet.`"
+      :image-size="32" @choose="model = $event" @clear="model = ''" @load-more="loadMore" />
+    <BaseButton size="sm" variant="ghost" @click="emit('new')">+ New family</BaseButton>
   </div>
 </template>
 
 <style scoped>
-.picker {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.label {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.current {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.4rem 0.6rem;
-}
-
-.value {
-  font-weight: 600;
-}
-
-.value.unset {
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
-.buttons {
-  display: flex;
-  gap: 0.25rem;
-  margin-left: auto;
-  flex-wrap: wrap;
-}
-
-.icons {
-  display: flex;
-  gap: 0.2rem;
-}
-
-.icons img {
-  object-fit: contain;
-}
-
-.panel {
-  display: grid;
-  gap: 0.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.6rem;
-}
-
-.options {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.family-picker {
   display: grid;
   gap: 0.25rem;
-  max-height: 16rem;
-  overflow-y: auto;
+  justify-items: start;
 }
 
-.option {
+.select {
   width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 0.35rem 0.5rem;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.option:hover,
-.option[aria-selected='true'] {
-  border-color: var(--accent);
-}
-
-.hint {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.error {
-  margin: 0;
-  color: var(--danger);
-  font-size: 0.85rem;
 }
 </style>

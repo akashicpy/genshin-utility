@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { characterToRow } from '../data/charactersApi'
 import type { CharacterRecord } from '../data/charactersApi'
 import { ELEMENTS } from '../domain/gameData'
-import { createFakeSupabase } from './fakeSupabase.ts'
+import { createFakeSupabase } from './fakeSupabase'
 
 const make = (id: string, name: string, element: CharacterRecord['element'], overrides: Partial<CharacterRecord> = {}) =>
   characterToRow({ id, name, element, rarity: 5, imagePath: null, releaseVersion: '', families: {}, ...overrides })
@@ -60,7 +60,7 @@ describe('AdminCharactersView', () => {
     expect(first?.text()).toContain('Alpha Mock')
     expect(first?.text()).toContain('5★')
     expect(first?.text()).toContain('v5.4')
-    expect(first?.find('img').attributes('src')).toContain('/storage/v1/object/public/images/characters/a.webp')
+    expect(first?.find('img')?.attributes('src')).toContain('/storage/v1/object/public/images/characters/a.webp')
     expect(wrapper.text()).not.toContain('Charlie Mock') // a pyro character
   })
 
@@ -105,7 +105,7 @@ describe('AdminCharactersView', () => {
     await familyCard.find('form').trigger('submit')
     await flushPromises()
 
-    expect(fake.tables.material_families?.some((f) => f.id === 'mock-gem')).toBe(true)
+    expect(fake.tables.material_families?.some((f: any) => f.id === 'mock-gem')).toBe(true)
     expect(wrapper.findAll('section').some((s) => s.find('h2')?.text() === 'New material family')).toBe(false) // panel closed
     expect(picker(wrapper, 'Ascension gem').text()).toContain('Mock Gem') // selected for you
     expect(fake.queries).toHaveLength(0) // ...without any lookup: it was remembered when saved
@@ -117,7 +117,7 @@ describe('AdminCharactersView', () => {
     await characterCard.find('form').trigger('submit')
     await flushPromises()
 
-    expect(fake.tables.characters?.find((c) => c.id === 'zed-mock')).toMatchObject({ element: 'dendro', gem_family_id: 'mock-gem' })
+    expect(fake.tables.characters?.find((c: any) => c.id === 'zed-mock')).toMatchObject({ element: 'dendro', gem_family_id: 'mock-gem' })
     expect(wrapper.find('form').exists()).toBe(false) // form closed
     // the list jumped to the new character's element and shows it
     expect((elementSelect(wrapper).element as HTMLSelectElement).value).toBe('dendro')

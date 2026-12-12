@@ -10,6 +10,7 @@ import BaseSelect from '../components/ui/BaseSelect.vue'
 import type { SelectOption } from '../components/ui/BaseSelect.vue'
 import BaseTextInput from '../components/ui/BaseTextInput.vue'
 import BaseToggle from '../components/ui/BaseToggle.vue'
+import UiKitImagePicker from '../components/UiKitImagePicker.vue'
 
 // ---- Demo state: plain refs, nothing here is saved ----
 const text = ref('')
@@ -120,6 +121,8 @@ onMounted(() => {
       </div>
       <p class="muted">Weapon: {{ weapon || 'none' }} · Toggle: {{ toggle ? 'on' : 'off' }}</p>
     </BaseCard>
+
+    <UiKitImagePicker />
 
     <BaseCard title="Chips">
       <div class="row">

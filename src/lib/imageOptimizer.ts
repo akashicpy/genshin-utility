@@ -1,6 +1,6 @@
 /** Longest side, in pixels, for each kind of image. Icons show at ~48px, so 128 covers 2x screens. */
 export const ICON_SIZE = 128
-export const PORTRAIT_SIZE = 512
+export const PORTRAIT_SIZE = 256
 
 /** Scale (width, height) down so the longest side is at most maxSize. Never scales up. */
 export function fitWithin(width: number, height: number, maxSize: number) {
