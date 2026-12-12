@@ -5,6 +5,7 @@ import HomeView from '../views/HomeView.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: HomeView },
+  { path: '/character/:id', name: 'character', component: () => import('../views/CharacterView.vue') },
 
   // Admin pages are lazy-loaded: players never download this code.
   { path: '/admin/login', name: 'admin-login', component: () => import('../views/admin/AdminLogin.vue') },

@@ -10,10 +10,9 @@ const props = withDefaults(
     hideLabel?: boolean
     min?: number
     max?: number
-    step?: number
     disabled?: boolean
   }>(),
-  { min: 0, max: 1_000_000_000, step: 1, disabled: false },
+  { min: 0, max: 1_000_000_000, disabled: false },
 )
 
 // useId() gives a unique id per component instance, so <label for> can point at the
@@ -22,40 +21,30 @@ const id = useId()
 
 const clamp = (n: number) => Math.min(props.max, Math.max(props.min, Math.round(n)))
 
-// While typing: update the model if it's a real number, but let the box be empty mid-edit.
+// Digits only: letters, minus signs and dots are removed as they are typed or pasted.
 function onInput(event: Event) {
   const el = event.target as HTMLInputElement
-  if (el.value === '') return
-  const n = Number(el.value)
-  if (Number.isFinite(n)) model.value = clamp(n)
+  const digits = el.value.replace(/\D/g, '')
+  el.value = digits
+  if (digits !== '') model.value = clamp(Number(digits))
 }
 
-// On blur / Enter: snap the box to the real (clamped) value.
+// On blur / Enter: snap the box to the real (clamped) value. An emptied box keeps the old one.
 function onCommit(event: Event) {
   const el = event.target as HTMLInputElement
-  const n = Number(el.value)
-  model.value = el.value !== '' && Number.isFinite(n) ? clamp(n) : clamp(model.value)
+  model.value = clamp(el.value === '' ? model.value : Number(el.value))
   el.value = String(model.value)
 }
 
-const bump = (direction: 1 | -1) => {
-  model.value = clamp(model.value + direction * props.step)
-}
+// Select everything on focus, so typing replaces the "0" instead of adding to it
+const selectAll = (event: Event) => (event.target as HTMLInputElement).select()
 </script>
 
 <template>
   <div class="field">
     <label v-if="label" :for="id" class="label" :class="{ 'sr-only': hideLabel }">{{ label }}</label>
-    <div class="stepper">
-      <button type="button" class="step" aria-label="Decrease" :disabled="disabled || model <= min" @click="bump(-1)">
-        −
-      </button>
-      <input :id="id" class="input" type="number" inputmode="numeric" :min="min" :max="max" :step="step" :value="model"
-        :disabled="disabled" @input="onInput" @change="onCommit" @blur="onCommit" />
-      <button type="button" class="step" aria-label="Increase" :disabled="disabled || model >= max" @click="bump(1)">
-        +
-      </button>
-    </div>
+    <input :id="id" class="input" type="text" inputmode="numeric" autocomplete="off" :value="model" :disabled="disabled"
+      @focus="selectAll" @input="onInput" @change="onCommit" @blur="onCommit" />
   </div>
 </template>
 
@@ -79,59 +68,19 @@ const bump = (direction: 1 | -1) => {
   white-space: nowrap;
 }
 
-.stepper {
-  display: inline-flex;
-  align-items: stretch;
+.input {
+  width: 7rem;
+  background: var(--surface);
+  color: var(--text);
   border: 1px solid var(--border);
   border-radius: 8px;
-  overflow: hidden;
-  background: var(--surface-2);
-  width: fit-content;
-}
-
-.input {
-  width: 6.5rem;
-  background: transparent;
-  color: var(--text);
-  border: 0;
   text-align: center;
   font: inherit;
   font-variant-numeric: tabular-nums;
-  padding: 0.45rem 0.25rem;
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-
-.input::-webkit-outer-spin-button,
-.input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+  padding: 0.45rem 0.5rem;
 }
 
 .input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.step {
-  width: 2.25rem;
-  background: var(--surface);
-  color: var(--text);
-  border: 0;
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-
-.step:hover:not(:disabled) {
-  background: var(--border);
-}
-
-.step:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.step:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }

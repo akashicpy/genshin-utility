@@ -3,8 +3,8 @@ import { computed, reactive, ref } from 'vue'
 import { saveCharacter } from '../../data/charactersApi'
 import type { CharacterRecord } from '../../data/charactersApi'
 import { SLOT_CATEGORY } from '../../domain/categories'
-import { CHARACTER_SLOT_FIELDS, ELEMENTS } from '../../domain/gameData'
-import type { CharacterSlot, Element } from '../../domain/gameData'
+import { CHARACTER_SLOT_FIELDS, ELEMENTS, WEAPON_TYPES } from '../../domain/gameData'
+import type { CharacterSlot, Element, WeaponType } from '../../domain/gameData'
 import type { Slot } from '../../domain/types'
 import { PORTRAIT_SIZE } from '../../lib/imageOptimizer'
 import { slugify } from '../../lib/slug'
@@ -30,6 +30,8 @@ const isEdit = computed(() => Boolean(props.character))
 
 const name = ref(props.character?.name ?? '')
 const element = ref<string>(props.character?.element ?? '')
+const weaponType = ref<string>(props.character?.weaponType ?? '')
+const weaponTypeOptions = WEAPON_TYPES.map((t) => ({ value: t.value, label: t.label }))
 const rarity = ref<string>(props.character ? String(props.character.rarity) : '5')
 const releaseVersion = ref(props.character?.releaseVersion ?? '')
 const image = ref<Blob | null>(null)
@@ -71,6 +73,7 @@ async function onSubmit() {
         id: id.value,
         name: name.value.trim(),
         element: element.value as Element,
+        weaponType: (weaponType.value || undefined) as WeaponType | undefined,
         rarity: rarity.value === '4' ? 4 : 5,
         imagePath: props.character?.imagePath ?? null,
         releaseVersion: releaseVersion.value,
@@ -105,6 +108,7 @@ defineExpose({ setFamily })
           <BaseSelect v-model="element" label="Element" placeholder="Choose" :options="elementOptions" />
           <BaseSelect v-model="rarity" label="Rarity" :options="rarityOptions" />
         </div>
+        <BaseSelect v-model="weaponType" label="Weapon type" placeholder="Choose" :options="weaponTypeOptions" />
         <BaseTextInput v-model="releaseVersion" label="Release version (optional)" placeholder="e.g. 5.4" />
       </div>
     </div>

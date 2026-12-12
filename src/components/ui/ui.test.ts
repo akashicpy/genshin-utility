@@ -53,14 +53,12 @@ describe('BaseTextInput', () => {
 })
 
 describe('BaseNumberInput', () => {
-  it('steps up and down and disables the buttons at the limits', async () => {
-    const w = withModel(BaseNumberInput, 9, { min: 0, max: 10 })
-    const [minus, plus] = w.findAll('button')
-    await plus?.trigger('click')
-    expect(modelOf(w)).toBe(10)
-    expect(plus?.attributes('disabled')).toBeDefined()
-    await minus?.trigger('click')
-    expect(modelOf(w)).toBe(9)
+  it('has no stepper buttons and strips everything that is not a digit', async () => {
+    const w = withModel(BaseNumberInput, 0, { max: 1000 })
+    expect(w.findAll('button')).toHaveLength(0)
+    await w.find('input').setValue('a-1e2.b')
+    expect(modelOf(w)).toBe(12)
+    expect((w.find('input').element as HTMLInputElement).value).toBe('12')
   })
   it('clamps typed values and snaps the box on change', async () => {
     const w = withModel(BaseNumberInput, 5, { min: 0, max: 100 })
@@ -71,7 +69,7 @@ describe('BaseNumberInput', () => {
     expect((input.element as HTMLInputElement).value).toBe('100')
     await input.setValue('-4')
     await input.trigger('change')
-    expect(modelOf(w)).toBe(0)
+    expect(modelOf(w)).toBe(4)
   })
   it('keeps the old value when the box is cleared and committed', async () => {
     const w = withModel(BaseNumberInput, 7)

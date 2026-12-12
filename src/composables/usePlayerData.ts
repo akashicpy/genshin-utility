@@ -53,6 +53,12 @@ export function usePlayerData() {
 
   function removeCharacter(characterId: string) {
     delete data.value.plans[characterId] // Vue 3 tracks added/deleted keys, no special API needed
+    clearHad(`${characterId}/`)
+  }
+
+  /** Forget owned counts whose key starts with `prefix` (one character, or one of its sections). */
+  function clearHad(prefix: string) {
+    for (const key of Object.keys(data.value.had)) if (key.startsWith(prefix)) delete data.value.had[key]
   }
 
   /** Change some fields of a plan. Values are clamped, so a bad slider value can't corrupt saved data. */
@@ -95,6 +101,7 @@ export function usePlayerData() {
     removeCharacter,
     updatePlan,
     setHad,
+    clearHad,
     setMora,
     exportJson,
     importJson,

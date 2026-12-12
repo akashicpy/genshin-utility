@@ -14,7 +14,10 @@ import type { ImageOption } from './ui/ImageSelect.vue'
 // Players add characters through a select whose dropdown rows show each portrait next to the name.
 // Choose an element first (there is no "all"); opening the character dropdown then loads only that
 // element's characters, 50 at a time, with a search box inside the dropdown.
-const props = withDefaults(defineProps<{ selectedIds?: string[] }>(), { selectedIds: () => [] })
+const props = withDefaults(defineProps<{ selectedIds?: string[]; single?: boolean; current?: CharacterRecord | null }>(), {
+  selectedIds: () => [],
+  current: null,
+})
 const emit = defineEmits<{ toggle: [character: CharacterRecord] }>()
 
 const element = ref('')
@@ -51,8 +54,10 @@ function onChoose(id: string) {
     <BaseSelect v-model="element" label="Element" placeholder="Choose an element" :options="elementOptions" />
     <ImageSelect v-model:open="open" v-model:search="search" label="Characters"
       :placeholder="element ? 'Choose characters' : 'Choose an element first'" :options="options"
-      :selected-ids="props.selectedIds" :disabled="!element" multiple searchable :loading="loading"
-      :loading-more="loadingMore" :has-more="hasMore" :error="error"
+      :selected-ids="current ? [current.id] : props.selectedIds"
+      :current="current ? { id: current.id, label: current.name, images: [{ src: imageUrl(current.imagePath), alt: current.name }] } : null"
+      :disabled="!element" :multiple="!single" searchable :loading="loading" :loading-more="loadingMore"
+      :has-more="hasMore" :error="error"
       :empty-text="search.trim() ? 'Nothing matches that search.' : 'No characters of this element yet.'"
       :image-size="40" @choose="onChoose" @load-more="loadMore" />
   </div>

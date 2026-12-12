@@ -33,15 +33,32 @@ export const TALENT_LEVEL_UPS: readonly Phase[] = [
   { level: 10, cost: { mora: 700_000, items: [r('book', 2, 16), r('common', 2, 12), r('weekly', 0, 2), r('crown', 0, 1)] } },
 ]
 
-/**
- * Weapon ascension, one table per rarity (same `level` = breakpoint meaning as characters).
- * TODO: fill these from a verified source (wiki or a community dataset).
- * Slots to use: weaponDomain (tiers 0-3), elite (0-2), weaponCommon (0-2).
- */
+/** Weapon ascension per rarity. Source: Genshin Impact wiki. */
 export const WEAPON_ASCENSION: Record<WeaponRarity, readonly Phase[]> = {
-  3: [],
-  4: [],
-  5: [],
+  3: [
+    { level: 20, cost: { mora: 5_000, items: [r('weaponDomain', 0, 2), r('elite', 0, 2), r('weaponCommon', 0, 1)] } },
+    { level: 40, cost: { mora: 10_000, items: [r('weaponDomain', 1, 2), r('elite', 0, 8), r('weaponCommon', 0, 5)] } },
+    { level: 50, cost: { mora: 15_000, items: [r('weaponDomain', 1, 4), r('elite', 1, 4), r('weaponCommon', 1, 4)] } },
+    { level: 60, cost: { mora: 20_000, items: [r('weaponDomain', 2, 2), r('elite', 1, 8), r('weaponCommon', 1, 6)] } },
+    { level: 70, cost: { mora: 25_000, items: [r('weaponDomain', 2, 4), r('elite', 2, 6), r('weaponCommon', 2, 4)] } },
+    { level: 80, cost: { mora: 30_000, items: [r('weaponDomain', 3, 3), r('elite', 2, 12), r('weaponCommon', 2, 8)] } },
+  ],
+  4: [
+    { level: 20, cost: { mora: 5_000, items: [r('weaponDomain', 0, 3), r('elite', 0, 3), r('weaponCommon', 0, 2)] } },
+    { level: 40, cost: { mora: 15_000, items: [r('weaponDomain', 1, 3), r('elite', 0, 12), r('weaponCommon', 0, 8)] } },
+    { level: 50, cost: { mora: 20_000, items: [r('weaponDomain', 1, 6), r('elite', 1, 6), r('weaponCommon', 1, 6)] } },
+    { level: 60, cost: { mora: 30_000, items: [r('weaponDomain', 2, 3), r('elite', 1, 12), r('weaponCommon', 1, 9)] } },
+    { level: 70, cost: { mora: 35_000, items: [r('weaponDomain', 2, 6), r('elite', 2, 9), r('weaponCommon', 2, 6)] } },
+    { level: 80, cost: { mora: 45_000, items: [r('weaponDomain', 3, 4), r('elite', 2, 18), r('weaponCommon', 2, 12)] } },
+  ],
+  5: [
+    { level: 20, cost: { mora: 10_000, items: [r('weaponDomain', 0, 5), r('elite', 0, 5), r('weaponCommon', 0, 3)] } },
+    { level: 40, cost: { mora: 20_000, items: [r('weaponDomain', 1, 5), r('elite', 0, 18), r('weaponCommon', 0, 12)] } },
+    { level: 50, cost: { mora: 30_000, items: [r('weaponDomain', 1, 9), r('elite', 1, 9), r('weaponCommon', 1, 9)] } },
+    { level: 60, cost: { mora: 45_000, items: [r('weaponDomain', 2, 5), r('elite', 1, 18), r('weaponCommon', 1, 14)] } },
+    { level: 70, cost: { mora: 55_000, items: [r('weaponDomain', 2, 9), r('elite', 2, 14), r('weaponCommon', 2, 9)] } },
+    { level: 80, cost: { mora: 65_000, items: [r('weaponDomain', 3, 6), r('elite', 2, 27), r('weaponCommon', 2, 18)] } },
+  ],
 }
 
 export const MAX_CHARACTER_LEVEL = 90

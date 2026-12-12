@@ -24,7 +24,7 @@ describe('/ui route', () => {
       expect(text).toContain(heading)
     }
     expect(w.findAll('input[type="range"]').length).toBeGreaterThanOrEqual(3)
-    expect(w.findAll('input[type="number"]').length).toBeGreaterThanOrEqual(3)
+    expect(w.findAll('input[inputmode="numeric"]').length).toBeGreaterThanOrEqual(3)
     expect(w.findAll('button.btn').length).toBeGreaterThanOrEqual(8)
   })
 })

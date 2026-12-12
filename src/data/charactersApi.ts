@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CHARACTER_SLOT_COLUMN, CHARACTER_SLOT_FIELDS } from '../domain/gameData'
-import type { Element, SlotFamilyMap } from '../domain/gameData'
+import type { Element, SlotFamilyMap, WeaponType } from '../domain/gameData'
 import { deleteEntity, listEntitiesPage, saveEntity } from './entityApi'
 import type { EntityRow } from './entityApi'
 import type { PageResult } from './paging'
@@ -10,6 +10,7 @@ export interface CharacterRecord {
   id: string
   name: string
   element: Element
+  weaponType?: WeaponType
   rarity: 4 | 5
   imagePath: string | null
   releaseVersion: string
@@ -25,6 +26,7 @@ export function characterToRow(character: CharacterRecord): EntityRow {
     image_path: character.imagePath,
     release_version: character.releaseVersion.trim() || null,
   }
+  if (character.weaponType) row.weapon_type = character.weaponType
   for (const { slot } of CHARACTER_SLOT_FIELDS) row[CHARACTER_SLOT_COLUMN[slot]] = character.families[slot] ?? null
   return row
 }
@@ -43,6 +45,7 @@ export function characterFromRow(row: EntityRow): CharacterRecord {
     imagePath: row.image_path,
     releaseVersion: typeof row.release_version === 'string' ? row.release_version : '',
     families,
+    ...(row.weapon_type ? { weaponType: row.weapon_type as WeaponType } : {}),
   }
 }
 

@@ -98,7 +98,7 @@ onMounted(() => {
     <BaseCard title="Number input">
       <div class="grid">
         <BaseNumberInput v-model="had" label="Owned (0 to 999)" :max="999" />
-        <BaseNumberInput v-model="mora" label="Mora (steps of 10,000)" :step="10000" />
+        <BaseNumberInput v-model="mora" label="Mora" />
         <BaseNumberInput :model-value="5" label="Disabled" disabled />
       </div>
       <p class="muted">Owned: {{ had }} · Mora: {{ mora.toLocaleString('en-US') }}</p>

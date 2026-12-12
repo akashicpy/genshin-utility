@@ -25,8 +25,6 @@ const isDev = import.meta.env.DEV
 }
 
 .nav {
-  max-width: 960px;
-  margin: 0 auto;
   padding: 0.75rem 1rem;
   display: flex;
   gap: 1rem;
@@ -43,8 +41,6 @@ const isDev = import.meta.env.DEV
 }
 
 .page {
-  max-width: 960px;
-  margin: 0 auto;
   padding: 1.5rem 1rem;
 }
 </style>

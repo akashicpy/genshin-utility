@@ -14,10 +14,10 @@ import type { ImageOption } from './ui/ImageSelect.vue'
 // Players pick ANY weapon they want to prefarm through a select whose dropdown rows show each weapon's
 // picture next to its name. Choose a weapon type first (no "all"); opening the dropdown then loads only
 // that type's weapons, 50 at a time, with a search box inside it.
-const props = defineProps<{ selected?: WeaponRecord | null }>()
+const props = defineProps<{ selected?: WeaponRecord | null; type?: string }>()
 const emit = defineEmits<{ select: [weapon: WeaponRecord] }>()
 
-const weaponType = ref('')
+const weaponType = ref<string>(props.type ?? '')
 const open = ref(false)
 const search = ref('')
 const typeOptions = WEAPON_TYPES.map((t) => ({ value: t.value, label: t.label }))
@@ -47,7 +47,8 @@ function onChoose(id: string) {
 
 <template>
   <div class="picker">
-    <BaseSelect v-model="weaponType" label="Weapon type" placeholder="Choose a weapon type" :options="typeOptions" />
+    <BaseSelect v-if="!type" v-model="weaponType" label="Weapon type" placeholder="Choose a weapon type"
+      :options="typeOptions" />
     <ImageSelect v-model:open="open" v-model:search="search" label="Weapon"
       :placeholder="weaponType ? 'Choose a weapon' : 'Choose a weapon type first'" :options="options" :current="current"
       :selected-ids="selected ? [selected.id] : []" :disabled="!weaponType" searchable :loading="loading"

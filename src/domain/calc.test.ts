@@ -1,3 +1,4 @@
+import { WEAPON_ASCENSION } from './costTables'
 import { describe, expect, it } from 'vitest'
 import {
   ascensionCost,
@@ -86,7 +87,9 @@ describe('generic ascensionCost (used for weapons)', () => {
     expect(ascensionCost(fake, 90).mora).toBe(30)
   })
 
-  it('weapon tables are still empty until filled from a verified source', () => {
-    expect(weaponAscensionCost(5, 90)).toEqual({ mora: 0, items: [] })
+  it('weapon tables add up to the wiki totals at level 90', () => {
+    for (const [rarity, mora] of [[3, 105_000], [4, 150_000], [5, 225_000]] as const) {
+      expect(ascensionCost(WEAPON_ASCENSION[rarity], 90).mora).toBe(mora)
+    }
   })
 })
