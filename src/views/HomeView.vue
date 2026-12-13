@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import CharacterPicker from '../components/CharacterPicker.vue'
+import ProgressBar from '../components/ProgressBar.vue'
 import BaseButton from '../components/ui/BaseButton.vue'
 import { usePlayerData } from '../composables/usePlayerData'
 import { useSavedCatalog } from '../composables/useSavedCatalog'
@@ -69,9 +70,8 @@ async function upload(event: Event) {
           <img v-if="characters.get(id)?.imagePath" :src="imageUrl(characters.get(id)!.imagePath)" alt="" />
           <span class="info">
             <strong>{{ characters.get(id)?.name ?? (characters.get(id) === null ? 'No longer available' : 'Loading…')
-              }}</strong>
-            <progress :value="percent(id)" max="100" />
-            <span>{{ percent(id) }}%</span>
+            }}</strong>
+            <ProgressBar :percent="percent(id)" />
           </span>
         </RouterLink>
         <BaseButton class="x" size="sm" :variant="sure === id ? 'danger' : 'ghost'" aria-label="Delete"
@@ -136,11 +136,6 @@ async function upload(event: Event) {
   display: grid;
   align-content: space-between;
   padding-right: 2.5rem;
-}
-
-progress {
-  width: 100%;
-  accent-color: var(--accent);
 }
 
 .x {

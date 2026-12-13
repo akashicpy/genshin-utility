@@ -1,24 +1,19 @@
 <script setup lang="ts">
-import { usePlayerData } from '../composables/usePlayerData'
 import { imageUrl } from '../data/storage'
 import type { NeedRow } from '../domain/progress'
-import BaseNumberInput from './ui/BaseNumberInput.vue'
 
-defineProps<{ rows: NeedRow[] }>()
-const { data, setHad } = usePlayerData()
+defineProps<{ rows: (NeedRow & { missing: number })[] }>()
+const format = (n: number) => n.toLocaleString('en-US')
 </script>
 
 <template>
   <ul class="list">
-    <li v-for="row in rows" :key="row.key">
+    <li v-for="row in rows.filter((r) => r.name !== 'Mora')" :key="row.key">
       <img v-if="row.icon" :src="imageUrl(row.icon)" alt="" width="36" height="36" />
       <span class="name">{{ row.name }}</span>
-      <span class="need">{{ row.need.toLocaleString('en-US') }}</span>
-      <BaseNumberInput :model-value="data.had[row.key] ?? 0" :label="`${row.name}: how many you have`" hide-label
-        @update:model-value="setHad(row.key, $event ?? 0)" />
-      <span class="check" :aria-label="(data.had[row.key] ?? 0) >= row.need ? 'Enough' : undefined">
-        {{ (data.had[row.key] ?? 0) >= row.need ? '✓' : '' }}
-      </span>
+      <span class="count">{{ format(row.need) }}</span>
+      <small v-if="row.missing">Need {{ format(row.missing) }} more</small>
+      <span v-else class="check" role="img" aria-label="Enough">✓</span>
     </li>
   </ul>
 </template>
@@ -48,14 +43,21 @@ li {
   font-weight: 600;
 }
 
-.need {
+.count {
   font-variant-numeric: tabular-nums;
 }
 
+small {
+  min-width: 6.5rem;
+  text-align: right;
+  color: var(--text-muted);
+}
+
 .check {
-  width: 1.5rem;
+  min-width: 6.5rem;
+  text-align: right;
   color: var(--success);
-  font-size: 1.4rem;
+  font-size: 1.3rem;
   font-weight: 700;
 }
 </style>

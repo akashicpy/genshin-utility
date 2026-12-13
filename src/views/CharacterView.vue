@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import CollapsibleCard from '../components/CollapsibleCard.vue'
 import NeedList from '../components/NeedList.vue'
+import SummaryCard from '../components/SummaryCard.vue'
 import BaseButton from '../components/ui/BaseButton.vue'
 import BaseCard from '../components/ui/BaseCard.vue'
 import BaseRangeInput from '../components/ui/BaseRangeInput.vue'
@@ -10,11 +12,11 @@ import { usePlayerData } from '../composables/usePlayerData'
 import { useSavedCatalog } from '../composables/useSavedCatalog'
 import { imageUrl } from '../data/storage'
 import type { WeaponRecord } from '../data/weaponsApi'
-import { planSections, talentCap } from '../domain/progress'
+import { coverSections, planSections, talentCap } from '../domain/progress'
 
 const id = String(useRoute().params.id)
 const router = useRouter()
-const { data, updatePlan, removeCharacter, clearHad } = usePlayerData()
+const { data, updatePlan, removeCharacter } = usePlayerData()
 const { characters, weapons, familiesFor, error } = useSavedCatalog()
 
 const plan = computed(() => data.value.plans[id])
@@ -28,6 +30,9 @@ const sections = computed(() =>
       familiesFor(character.value.families, weapon.value?.families ?? {}))
     : null,
 )
+const all = computed(() => (sections.value ? Object.values(sections.value) : []))
+// In planSections order: ascension, talents, weapon
+const covered = computed(() => coverSections(all.value, data.value.had))
 const mora = (key: 'ascension' | 'talent' | 'weapon') => sections.value?.[key].find((r) => r.name === 'Mora')?.need ?? 0
 const format = (n: number) => n.toLocaleString('en-US')
 
@@ -44,7 +49,6 @@ const overCap = computed(() => plan.value?.talentTargets.some((t) => t > cap.val
 
 function chooseWeapon(next: WeaponRecord) {
   if (next.id === plan.value?.weaponId) return
-  clearHad(`${id}/weapon/`)
   weapons.set(next.id, next)
   updatePlan(id, { weaponId: next.id })
 }
@@ -68,13 +72,14 @@ function remove() {
     </BaseCard>
     <p v-else-if="!character || !plan || !sections">Loading…</p>
     <template v-else>
-      <BaseCard title="Ascension">
+      <SummaryCard :sections="all" />
+
+      <CollapsibleCard title="Ascension">
         <div class="head">
           <img v-if="character.imagePath" :src="imageUrl(character.imagePath)" :alt="character.name" />
           <div class="who">
             <h1>{{ character.name }}</h1>
             <span class="meta">{{ character.element }} {{ character.weaponType }}</span>
-            <div>Total Mora: <strong>{{ format(mora('ascension') + mora('talent') + mora('weapon')) }}</strong></div>
           </div>
           <BaseButton variant="danger" @click="sure ? remove() : (sure = true)" @blur="sure = false">
             {{ sure ? 'Sure?' : 'Delete' }}
@@ -90,29 +95,29 @@ function remove() {
           </BaseButton>
         </div>
         <p>Ascension and levelling Mora: {{ format(mora('ascension')) }}</p>
-        <NeedList :rows="sections.ascension" />
-      </BaseCard>
+        <NeedList :rows="covered[0]!" />
+      </CollapsibleCard>
 
-      <BaseCard title="Talents">
+      <CollapsibleCard title="Talents">
         <BaseRangeInput v-for="(name, i) in talents" :key="name" :model-value="plan.talentTargets[i]!" :label="name"
           :min="1" :max="10" @update:model-value="setTalent(i, $event)" />
         <p v-if="overCap" class="warn" role="status">
           At level {{ plan.ascensionTarget }}, talents can only reach {{ cap }}. Raise the ascension level to go higher.
         </p>
         <p>Talent Mora: {{ format(mora('talent')) }}</p>
-        <NeedList :rows="sections.talent" />
-      </BaseCard>
+        <NeedList :rows="covered[1]!" />
+      </CollapsibleCard>
 
-      <BaseCard title="Weapon">
+      <CollapsibleCard title="Weapon">
         <WeaponPicker :type="character.weaponType" :selected="weapon" @select="chooseWeapon" />
         <p v-if="weapon === null">That weapon is no longer available. Choose another.</p>
         <template v-if="weapon">
           <BaseRangeInput :model-value="plan.weaponTarget" label="Weapon level" :min="1" :max="90"
             @update:model-value="updatePlan(id, { weaponTarget: $event })" />
           <p>Weapon Mora: {{ format(mora('weapon')) }}</p>
-          <NeedList :rows="sections.weapon" />
+          <NeedList :rows="covered[2]!" />
         </template>
-      </BaseCard>
+      </CollapsibleCard>
     </template>
   </div>
 </template>
@@ -128,7 +133,6 @@ function remove() {
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 1rem;
 }
 
 .head img {
